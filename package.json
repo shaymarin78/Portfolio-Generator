@@ -1,0 +1,12 @@
+{
+  "name": "portfolio-project",
+  "version": "1.0.0",
+  "description": "Portfolio generator project",
+  "main": "index.js",
+  "scripts": {
+    "dev": "http-server -p 5500 -c-1"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

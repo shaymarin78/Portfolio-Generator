@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio Generator</title>
+  <style>
+  body {margin:0;font-family:Inter,sans-serif;background:#414857;color:#e2e8f0;}
+  .container{max-width:900px;margin:30px auto;padding:20px;}
+  h1{font-size:24px;margin-bottom:8px;color:#ffffff}
+  h2{font-size:18px;color:#e5f0f1;margin-top:20px;margin-bottom:6px}
+  label{display:block;margin:8px 0 4px;font-weight:600;font-size:14px}
+  input,textarea{width:100%;padding:8px;border-radius:6px;border:none;background:#1e293b;color:#e2e8f0}
+  textarea{min-height:80px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn {padding:10px 16px;border:none;border-radius:6px;background:#6eb1e7;color:#0b1220;font-weight:700;cursor:pointer;margin-top:14px;transition:all 0.2s ease-in-out;}
+  .btn:hover {background:#4e635a;transform:translateY(-2px);}
+  .btn.ghost {background:transparent;border:1px solid #6ee7b7;color:#6ee7b7;transition:all 0.2s ease-in-out;}
+  .btn.ghost:hover {background:#6ee7b7;color:#0b1220;transform:translateY(-2px);}
+  .page{display:none}
+  .page.active{display:block}
+  .list{margin-top:10px}
+  .item{background:#1e293b;padding:10px;border-radius:6px;margin-bottom:8px}
+  .item input,.item textarea{background:#0f172a;border:none;width:100%;color:#eaedf1;padding:6px;border-radius:4px;margin-top:6px}
+  .remove{background:transparent;border:none;color:#f87171;cursor:pointer;font-size:13px;margin-top:4px}
+  .controls{display:flex;justify-content:space-between;margin-top:14px;flex-wrap:wrap;gap:10px}
+  footer{text-align:center;color:#dbdfe4;margin-top:20px;font-size:13px}
+  img.preview-photo{width:100px;height:100px;border-radius:8px;object-fit:cover;margin-top:6px}
+
+  /* --- Professional PDF preview styling --- */
+  .preview {
+    margin-top:20px;
+    padding:30px;
+    background:#ffffff;
+    color:#1e293b;
+    border-radius:8px;
+    font-family:'Segoe UI',sans-serif;
+  }
+  .preview h2 { color:#0b1220; border-bottom:2px solid #6eb1e7; padding-bottom:5px; margin-top:20px; }
+  .pdf-block {
+    border:1px solid #cbd5e1;
+    border-radius:6px;
+    padding:15px;
+    margin-bottom:15px;
+    background:#f8fafc;
+  }
+  .pdf-header {
+    display:flex;align-items:center;gap:15px;margin-bottom:10px;
+  }
+  .pdf-header img {
+    width:100px;height:100px;border-radius:8px;object-fit:cover;border:2px solid #94a3b8;
+  }
+  .pdf-table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:8px;
+  }
+  .pdf-table th, .pdf-table td {
+    border:1px solid #cbd5e1;
+    padding:8px 10px;
+    font-size:14px;
+    text-align:left;
+  }
+  .pdf-table th { background:#e2e8f0; }
+</style>
+
+</head>
+<body>
+<div class="container">
+  <h1>Portfolio Generator</h1>
+  <div id="userWelcome">Checking authentication...</div>
+  <button id="btnLogout" class="btn ghost" style="display:none">Logout</button>
+
+  <form id="portfolioForm">
+    <!-- Page 1 -->
+    <div class="page active" id="page1">
+      <h2>Personal Information</h2>
+      <label>Full name <input type="text" id="fullName" placeholder="Jane Doe" required></label>
+      <label>Contact <input type="text" id="contact" placeholder="you@example.com / +880..." required></label>
+      <label>Photo <input type="file" id="photoInput" accept="image/*"></label>
+      <label>Short bio <textarea id="bio" placeholder="A short bio about you..."></textarea></label>
+
+      <h2>Skills</h2>
+      <label>Soft skills <input type="text" id="softSkills" placeholder="communication, teamwork" required></label>
+      <label>Technical skills <input type="text" id="techSkills" placeholder="Python, React" required></label>
+
+      <div class="controls">
+        <button type="button" class="btn" id="nextPage">Next →</button>
+      </div>
+    </div>
+
+    <!-- Page 2 -->
+    <div class="page" id="page2">
+      <h2>Academic Background</h2>
+      <div id="educationList" class="list"></div>
+      <button type="button" id="addEducation" class="btn ghost">+ Add Institution</button>
+
+      <h2>Work Experience</h2>
+      <div id="experienceList" class="list"></div>
+      <button type="button" id="addExperience" class="btn ghost">+ Add Experience</button>
+
+      <h2>Projects & Publications</h2>
+      <div id="projectsList" class="list"></div>
+      <button type="button" id="addProject" class="btn ghost">+ Add Project</button>
+
+      <div class="controls">
+        <button type="button" class="btn ghost" id="backPage">← Back</button>
+        <button type="button" class="btn" id="generateBtn">Generate PDF & Save</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="preview" id="previewArea">Portfolio preview will appear here.</div>
+  <footer>© Portfolio Generator</footer>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+  import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+  // ------------------ Firebase Config ------------------
+  const firebaseConfig = {
+    apiKey: "AIzaSyB1K6OWcqRcIaUhq5xWH1DGDw17vPvt86Q",
+  authDomain: "my-portfolio-acc78.firebaseapp.com",
+  projectId: "my-portfolio-acc78",
+  storageBucket: "my-portfolio-acc78.firebasestorage.app",
+  messagingSenderId: "150860237205",
+  appId: "1:150860237205:web:d1a0ffb87ad4008aa60e9c",
+  measurementId: "G-JMFW4ZQL9S"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  let currentUser = null;
+  const userWelcome = document.getElementById('userWelcome');
+  const logoutBtn = document.getElementById('btnLogout');
+
+  // Auth check
+  onAuthStateChanged(auth, user => {
+    currentUser = user;
+    if(!user){
+      window.location.href = 'auth.html'; // redirect to login/register
+    } else {
+      userWelcome.textContent = 'Signed in as: ' + (user.displayName || user.email);
+      logoutBtn.style.display = 'inline-block';
+    }
+  });
+
+  logoutBtn.onclick = async ()=>{
+    await signOut(auth);
+    window.location.href = 'auth.html';
+  };
+
+  // --- Portfolio Form Logic ---
+  const page1 = document.getElementById('page1');
+  const page2 = document.getElementById('page2');
+  const preview = document.getElementById('previewArea');
+  let uploadedImageData = null;
+
+  function validatePage1(){
+    const fullName = document.getElementById('fullName').value.trim();
+    const contact = document.getElementById('contact').value.trim();
+    const soft = document.getElementById('softSkills').value.trim();
+    const tech = document.getElementById('techSkills').value.trim();
+    if(!fullName || !contact || !soft || !tech){ alert('Fill all mandatory fields'); return false; }
+    return true;
+  }
+
+  document.getElementById('nextPage').onclick = ()=>{
+    if(validatePage1()){ page1.classList.remove('active'); page2.classList.add('active'); buildPreview(); }
+  };
+  document.getElementById('backPage').onclick = ()=>{ page2.classList.remove('active'); page1.classList.add('active'); };
+
+  function createEducationItem(){
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML=`<input placeholder="Institute"><input placeholder="Degree"><input placeholder="Year"><input placeholder="Grade"><button class='remove'>Remove</button>`;
+    div.querySelector('.remove').onclick=()=>{div.remove(); buildPreview();};
+    document.getElementById('educationList').appendChild(div);
+  }
+  function createExperienceItem(){
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML=`<input placeholder="Company"><input placeholder="Duration"><textarea placeholder="Responsibilities"></textarea><button class='remove'>Remove</button>`;
+    div.querySelector('.remove').onclick=()=>{div.remove(); buildPreview();};
+    document.getElementById('experienceList').appendChild(div);
+  }
+  function createProjectItem(){
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML=`<input placeholder="Title"><input placeholder="Link"><textarea placeholder="Description"></textarea><button class='remove'>Remove</button>`;
+    div.querySelector('.remove').onclick=()=>{div.remove(); buildPreview();};
+    document.getElementById('projectsList').appendChild(div);
+  }
+
+  document.getElementById('addEducation').onclick=createEducationItem;
+  document.getElementById('addExperience').onclick=createExperienceItem;
+  document.getElementById('addProject').onclick=createProjectItem;
+
+  document.getElementById('photoInput').addEventListener('change', e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{ uploadedImageData=reader.result; buildPreview(); };
+    reader.readAsDataURL(file);
+  });
+
+function buildPreview(){
+  const name=document.getElementById('fullName').value;
+  const contact=document.getElementById('contact').value;
+  const bio=document.getElementById('bio').value;
+  const soft=document.getElementById('softSkills').value;
+  const tech=document.getElementById('techSkills').value;
+
+  const eduRows=[...document.querySelectorAll('#educationList .item')].map(d=>{
+    const i=d.querySelectorAll('input');
+    return `<tr><td>${i[0].value}</td><td>${i[1].value}</td><td>${i[2].value}</td><td>${i[3].value}</td></tr>`;
+  }).join('');
+
+  const expRows=[...document.querySelectorAll('#experienceList .item')].map(d=>{
+    const i=d.querySelectorAll('input,textarea');
+    return `<tr><td>${i[0].value}</td><td>${i[1].value}</td><td>${i[2].value}</td></tr>`;
+  }).join('');
+
+  const projRows=[...document.querySelectorAll('#projectsList .item')].map(d=>{
+    const i=d.querySelectorAll('input,textarea');
+    return `<tr><td>${i[0].value}</td><td>${i[1].value}</td><td>${i[2].value}</td></tr>`;
+  }).join('');
+
+  preview.innerHTML = `
+    <div class="pdf-block">
+      <div class="pdf-header">
+        ${uploadedImageData ? `<img src="${uploadedImageData}">` : ''}
+        <div>
+          <h2>${name}</h2>
+          <p><strong>Contact:</strong> ${contact}</p>
+          <p>${bio}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pdf-block">
+      <h2>Skills</h2>
+      <p><strong>Soft Skills:</strong> ${soft}</p>
+      <p><strong>Technical Skills:</strong> ${tech}</p>
+    </div>
+
+    ${eduRows ? `
+    <div class="pdf-block">
+      <h2>Academic Background</h2>
+      <table class="pdf-table">
+        <tr><th>Institute</th><th>Degree</th><th>Year</th><th>Grade</th></tr>
+        ${eduRows}
+      </table>
+    </div>` : ''}
+
+    ${expRows ? `
+    <div class="pdf-block">
+      <h2>Work Experience</h2>
+      <table class="pdf-table">
+        <tr><th>Company</th><th>Duration</th><th>Responsibilities</th></tr>
+        ${expRows}
+      </table>
+    </div>` : ''}
+
+    ${projRows ? `
+    <div class="pdf-block">
+      <h2>Projects & Publications</h2>
+      <table class="pdf-table">
+        <tr><th>Title</th><th>Link</th><th>Description</th></tr>
+        ${projRows}
+      </table>
+    </div>` : ''}
+  `;
+}
+
+  ['fullName','contact','bio','softSkills','techSkills'].forEach(id=>document.getElementById(id).addEventListener('input',buildPreview));
+
+  document.getElementById('generateBtn').onclick=async ()=>{
+    if(!validatePage1()) return;
+    buildPreview();
+    if(!currentUser){ alert('Not logged in'); return; }
+
+    // Prepare data
+    const portfolioData = {
+      fullName: document.getElementById('fullName').value.trim(),
+      contact: document.getElementById('contact').value.trim(),
+      bio: document.getElementById('bio').value.trim(),
+      softSkills: document.getElementById('softSkills').value.trim(),
+      techSkills: document.getElementById('techSkills').value.trim(),
+      photoDataUrl: uploadedImageData||null,
+      educations: [...document.querySelectorAll('#educationList .item')].map(d=>{
+        const i=d.querySelectorAll('input'); return {institute:i[0].value,degree:i[1].value,year:i[2].value,grade:i[3].value};
+      }),
+      experiences: [...document.querySelectorAll('#experienceList .item')].map(d=>{
+        const i=d.querySelectorAll('input,textarea'); return {company:i[0].value,duration:i[1].value,responsibilities:i[2].value};
+      }),
+      projects: [...document.querySelectorAll('#projectsList .item')].map(d=>{
+        const i=d.querySelectorAll('input,textarea'); return {title:i[0].value,link:i[1].value,description:i[2].value};
+      }),
+      createdAt: serverTimestamp()
+    };
+
+    try {
+      await addDoc(collection(db,'portfolios',currentUser.uid,'entries'),portfolioData);
+      alert('Portfolio saved to database!');
+    } catch(err){ console.error(err); alert('Failed to save: '+err.message); }
+
+    // Generate PDF
+    html2pdf().set({filename:(portfolioData.fullName||'portfolio')+'.pdf',margin:0.4,html2canvas:{scale:2}}).from(preview).save();
+  };
+
+  // Initialize one slot
+  createEducationItem(); createExperienceItem(); createProjectItem();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+<script type="module" src="app.js"></script>
+
+</body>
+</html>
+

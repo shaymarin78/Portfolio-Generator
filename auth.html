@@ -1,0 +1,146 @@
+<!-- auth.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login / Register</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="form-card">
+      <h1>Sign in to Portfolio Generator</h1>
+      <p class="small">Register a new account or login to manage and save your portfolio.</p>
+
+      <div class="auth-wrap">
+        <div class="auth-card" id="registerCard">
+          <div class="auth-toggle">
+            <button id="showRegister" class="active">Register</button>
+            <button id="showLogin">Login</button>
+          </div>
+
+          <div id="registerForm">
+            <label>Full name <input id="regName" type="text" placeholder="Your name"></label>
+            <label>Email <input id="regEmail" type="email" placeholder="you@example.com"></label>
+            <label>Password <input id="regPassword" type="password" placeholder="min 6 chars"></label>
+            <div class="controls">
+              <button id="btnRegister" class="btn">Create account</button>
+            </div>
+            <p class="small">After registering you'll be redirected to the portfolio page.</p>
+          </div>
+
+          <div id="loginForm" style="display:none">
+            <label>Email <input id="loginEmail" type="email" placeholder="you@example.com"></label>
+            <label>Password <input id="loginPassword" type="password" placeholder="your password"></label>
+            <div class="controls">
+              <button id="btnLogin" class="btn">Sign in</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="flex:1;min-width:260px">
+          <div style="padding:18px;background:#061825;border-radius:10px;">
+            <h2>Why sign up?</h2>
+            <ul style="color:var(--muted);margin:8px 0 0;padding-left:18px">
+              <li>Save your portfolio entries to the cloud</li>
+              <li>Generate PDF and re-download later</li>
+              <li>Access from any device</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;color:var(--muted);font-size:13px">Use a real Firebase project config in <code>firebase-auth.js</code>.</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      registerUser,
+      loginUser,
+      onAuthChange
+    } from './firebase-auth.js';
+
+    // toggle forms
+    const showRegisterBtn = document.getElementById('showRegister');
+    const showLoginBtn = document.getElementById('showLogin');
+    const registerFormDiv = document.getElementById('registerForm');
+    const loginFormDiv = document.getElementById('loginForm');
+
+    showRegisterBtn.onclick = ()=>{
+      showRegisterBtn.classList.add('active');
+      showLoginBtn.classList.remove('active');
+      registerFormDiv.style.display='block';
+      loginFormDiv.style.display='none';
+    };
+    showLoginBtn.onclick = ()=>{
+      showLoginBtn.classList.add('active');
+      showRegisterBtn.classList.remove('active');
+      registerFormDiv.style.display='none';
+      loginFormDiv.style.display='block';
+    };
+
+    // register
+    document.getElementById('btnRegister').onclick = async ()=>{
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPassword').value.trim();
+      if(!name || !email || pass.length < 6){ alert('Enter name, valid email, and a password of at least 6 characters.'); return; }
+      try {
+        await registerUser(name, email, pass);
+        // redirect on success
+        window.location.href = 'portfolio.html';
+      } catch(err){
+        console.error(err);
+        alert('Registration failed: ' + (err.message || err));
+      }
+    };
+
+    // login
+    document.getElementById('btnLogin').onclick = async ()=>{
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPassword').value.trim();
+      if(!email || !pass){ alert('Enter email and password'); return; }
+      try {
+        await loginUser(email, pass);
+        window.location.href = 'portfolio.html';
+      } catch(err){
+        console.error(err);
+        alert('Login failed: ' + (err.message || err));
+      }
+    };
+
+    // if already logged in, redirect to portfolio
+    onAuthChange(user=>{
+      if(user){
+        window.location.href = 'portfolio.html';
+      }
+    });
+
+  </script>
+  <script type="module" src="app.js"></script>
+  <script type="module">
+  import { registerUser, loginUser } from "./firebase-auth.js";
+
+  const signupForm = document.getElementById("signupForm");
+  const loginForm = document.getElementById("loginForm");
+
+  signupForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const name = document.getElementById("signupName").value;
+    const email = document.getElementById("signupEmail").value;
+    const password = document.getElementById("signupPassword").value;
+    registerUser(email, password, name);
+  });
+
+  loginForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const email = document.getElementById("loginEmail").value;
+    const password = document.getElementById("loginPassword").value;
+    loginUser(email, password);
+  });
+</script>
+</body>
+</html>

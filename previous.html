@@ -1,0 +1,64 @@
+<!-- previous.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Previous Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .pdf-container{margin:24px auto;max-width:900px;background:#fff;padding:18px;border-radius:8px}
+    .no-pdf{padding:40px;text-align:center;color:#64748b}
+    iframe{width:100%;height:800px;border:none}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="form-card">
+      <h1>Previous Portfolio</h1>
+      <div id="status">Checking for previous portfolio...</div>
+      <div style="margin-top:12px"><button id="backBtn" class="btn ghost">Back</button></div>
+    </div>
+
+    <div id="pdfArea" class="pdf-container" style="display:none">
+      <h2>Latest Saved PDF</h2>
+      <div id="pdfWrapper"></div>
+      <div style="margin-top:12px"><a id="downloadLink" class="btn" href="#" target="_blank">Download PDF</a></div>
+    </div>
+
+    <div id="noPdf" class="form-card no-pdf" style="display:none">
+      <p>No previous portfolio found.</p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { onAuthChange, getLatestPdfRecord } from './firebase-auth.js';
+
+    document.getElementById('backBtn').onclick = ()=>{ window.location.href = 'portfolio.html'; };
+
+    onAuthChange(async user=>{
+      if(!user){ window.location.href = 'auth.html'; return; }
+      try {
+        const record = await getLatestPdfRecord(user.uid);
+        if(record && record.url){
+          document.getElementById('status').style.display='none';
+          document.getElementById('pdfArea').style.display='block';
+          const wrapper = document.getElementById('pdfWrapper');
+          // embed using iframe
+          wrapper.innerHTML = `<iframe src="${record.url}"></iframe>`;
+          const dl = document.getElementById('downloadLink');
+          dl.href = record.url;
+        } else {
+          document.getElementById('status').style.display='none';
+          document.getElementById('noPdf').style.display='block';
+        }
+      } catch(err){
+        console.error(err);
+        document.getElementById('status').textContent = 'Error loading previous portfolio.';
+      }
+    });
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+
